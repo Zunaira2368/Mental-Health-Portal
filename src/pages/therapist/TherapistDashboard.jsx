@@ -309,7 +309,7 @@ export default function TherapistDashboard() {
                 {sessions.slice(0, 10).map(s => (
                   <tr key={s.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                     <td className="py-3 pr-4 font-medium text-gray-900 dark:text-white">
-                      {s.patient?.name || 'Unknown'}
+                      {s.patient?.name || s.patient_name || 'Unknown'}
                     </td>
                     <td className="py-3 pr-4 text-gray-600 dark:text-gray-400 text-xs">
                       {new Date(s.session_date).toLocaleString()}

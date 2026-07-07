@@ -435,4 +435,98 @@ public function store(Request $request): JsonResponse
         $therapist->delete();
         return response()->json(['success' => true, 'message' => 'Therapist deleted successfully']);
     }
+
+    public function patients(int $id): JsonResponse
+    {
+        $therapist = Therapist::find($id);
+
+        if (!$therapist) {
+            return response()->json(['success' => false, 'message' => 'Therapist not found'], 404);
+        }
+
+        $patients = Patient::where('therapist_id', $id)
+            ->with(['therapist' => function ($query) {
+                $query->with('user');
+            }])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $patients,
+        ]);
+    }
+
+    public function sessions(int $id, Request $request): JsonResponse
+    {
+        $therapist = Therapist::find($id);
+
+        if (!$therapist) {
+            return response()->json(['success' => false, 'message' => 'Therapist not found'], 404);
+        }
+
+        // sessions are linked to appointments which hold therapist/patient mapping
+        $query = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->join('patient', 'appointments.patient_id', '=', 'patient.id')
+            ->where('appointments.therapist_id', $id)
+            ->select(
+                'sessions.id', 'sessions.appointment_id', 'sessions.session_date', 'sessions.rating', 'sessions.notes', 'sessions.created_at',
+                'patient.id as patient_id', 'patient.name as patient_name', 'patient.contact_number as patient_contact_number', 'patient.gender as patient_gender', 'patient.age as patient_age'
+            );
+
+        if ($request->filled('from')) {
+            $query->whereDate('sessions.session_date', '>=', $request->from);
+        }
+
+        if ($request->filled('to')) {
+            $query->whereDate('sessions.session_date', '<=', $request->to);
+        }
+
+        $sessions = $query->orderBy('sessions.session_date', 'desc')->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $sessions,
+        ]);
+    }
+
+    public function dashboard(int $id): JsonResponse
+    {
+        $therapist = Therapist::find($id);
+
+        if (!$therapist) {
+            return response()->json(['success' => false, 'message' => 'Therapist not found'], 404);
+        }
+
+        $totalPatients = Patient::where('therapist_id', $id)->count();
+        $totalSessions = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->where('appointments.therapist_id', $id)
+            ->count();
+
+        $avgRating = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->where('appointments.therapist_id', $id)
+            ->avg('sessions.rating');
+
+        $recentSessions = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->join('patient', 'appointments.patient_id', '=', 'patient.id')
+            ->where('appointments.therapist_id', $id)
+            ->orderBy('sessions.session_date', 'desc')
+            ->take(5)
+            ->select('sessions.*', 'patient.id as patient_id', 'patient.name as patient_name')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'total_patients' => $totalPatients,
+                'total_sessions' => $totalSessions,
+                'average_rating' => round($avgRating, 1),
+                'recent_sessions' => $recentSessions,
+            ],
+        ]);
+    }
 }

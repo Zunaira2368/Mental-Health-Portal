@@ -14,8 +14,11 @@ class Session extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'appointment_id',
         'patient_id',
         'therapist_id',
+        'payload',
+        'last_activity',
         'rating',
         'notes',
         'session_date',
@@ -23,20 +26,20 @@ class Session extends Model
     ];
 
     protected $casts = [
+        'appointment_id' => 'integer',
         'patient_id' => 'integer',
         'therapist_id' => 'integer',
+        'payload' => 'string',
+        'last_activity' => 'integer',
         'rating' => 'integer',
         'session_date' => 'datetime',
         'created_at' => 'datetime',
     ];
 
-    public function patient()
+    // Note: sessions are linked to patients/therapists via the `appointments` table.
+    // Keep a basic appointment relation if needed elsewhere.
+    public function appointment()
     {
-        return $this->belongsTo(Patient::class, 'patient_id');
-    }
-
-    public function therapist()
-    {
-        return $this->belongsTo(Therapist::class, 'therapist_id');
+        return $this->belongsTo('App\\Models\\Appointment', 'appointment_id');
     }
 }

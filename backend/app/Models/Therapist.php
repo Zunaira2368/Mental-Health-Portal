@@ -57,19 +57,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Therapist extends Model
 {
     use HasFactory;
 
-    protected $table = 'therapist'; // Aapke table ka naam
-    public $timestamps = false;    // Agar aap created_at manual handle kar rahe hain
+    protected $table = 'therapist';
+    public $timestamps = false;
 
     protected $fillable = [
         'user_id',
         'name',
         'gender',
-        'specialization', // Aapke DB column ka naam 'specialization' hona chahiye
+        'specialization',
         'experience_years',
         'age',
         'must_change_password',
@@ -83,6 +84,13 @@ class Therapist extends Model
         'must_change_password' => 'boolean',
     ];
 
+    protected $appends = ['qualification', 'email'];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function patients()
     {
         return $this->hasMany(Patient::class, 'therapist_id');
@@ -91,5 +99,15 @@ class Therapist extends Model
     public function sessions()
     {
         return $this->hasMany(Session::class, 'therapist_id');
+    }
+
+    public function getQualificationAttribute(): ?string
+    {
+        return $this->specialization ?? $this->attributes['qualification'] ?? null;
+    }
+
+    public function getEmailAttribute(): ?string
+    {
+        return $this->user?->email ?? $this->attributes['email'] ?? null;
     }
 }

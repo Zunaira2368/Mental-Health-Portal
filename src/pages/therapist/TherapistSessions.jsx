@@ -27,7 +27,7 @@ export default function TherapistSessions() {
     .map(s => ({
       date: new Date(s.session_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       rating: s.rating,
-      patient: s.patient?.name || 'Unknown',
+      patient: s.patient?.name || s.patient_name || 'Unknown',
     }));
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" /></div>;
@@ -77,9 +77,9 @@ export default function TherapistSessions() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center text-teal-600 text-xs font-semibold">
-                          {s.patient?.name?.charAt(0) || 'U'}
+                          {s.patient?.name?.charAt(0) || s.patient_name?.charAt(0) || 'U'}
                         </div>
-                        <span className="font-medium text-gray-900 dark:text-white">{s.patient?.name || 'Unknown'}</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{s.patient?.name || s.patient_name || 'Unknown'}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-gray-600 dark:text-gray-400 text-xs">{new Date(s.session_date).toLocaleString()}</td>

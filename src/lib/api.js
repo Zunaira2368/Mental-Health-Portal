@@ -205,8 +205,13 @@ class ApiError extends Error {
 const buildUrl = (endpoint) => {
   if (!endpoint) return API_BASE_URL;
   if (/^https?:\/\//i.test(endpoint)) return endpoint;
-
   const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+  // In dev, use relative paths so Vite's proxy can forward requests to the backend (avoids CORS).
+  if (import.meta.env.DEV) {
+    return normalizedEndpoint.startsWith('/api/') ? normalizedEndpoint : `/api${normalizedEndpoint}`;
+  }
+
   if (normalizedEndpoint.startsWith('/api/')) {
     return `${API_BASE_URL}${normalizedEndpoint}`;
   }
@@ -242,10 +247,7 @@ async function request(endpoint, options = {}) {
 // Auth API
 export const authApi = {
   login: async (email, password) => {
-    await fetch(`${SANCTUM_URL}/sanctum/csrf-cookie`, {
-      credentials: 'include',
-    });
-
+    // Skip Sanctum CSRF cookie fetch to avoid CORS issues in local dev; call login directly.
     return request('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),

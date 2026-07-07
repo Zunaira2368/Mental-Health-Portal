@@ -575,14 +575,50 @@ class PatientController extends Controller
             return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
         }
 
+        $therapist = $patient->therapist()->with('user')->first();
+        $therapistData = null;
+
+        if ($therapist) {
+            $therapistData = [
+                'id' => $therapist->id,
+                'name' => $therapist->name,
+                'email' => $therapist->user?->email ?? null,
+                'qualification' => $therapist->specialization ?? null,
+                'contact_number' => $therapist->contact_number,
+                'gender' => $therapist->gender,
+                'age' => $therapist->age,
+                'profile_image' => $therapist->profile_image,
+                'experience_years' => $therapist->experience_years,
+            ];
+        }
+
+        // sessions are linked via appointments (sessions.appointment_id -> appointments.id)
+        $totalSessions = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->where('appointments.patient_id', $id)
+            ->count();
+
+        $avgRating = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->where('appointments.patient_id', $id)
+            ->avg('sessions.rating');
+
+        $recentSessions = DB::table('sessions')
+            ->join('appointments', 'sessions.appointment_id', '=', 'appointments.id')
+            ->where('appointments.patient_id', $id)
+            ->orderBy('sessions.session_date', 'desc')
+            ->take(5)
+            ->select('sessions.*')
+            ->get();
+
         return response()->json([
             'success' => true,
             'data' => [
-                'total_sessions' => Session::where('patient_id', $id)->count(),
-                'average_rating' => round(Session::where('patient_id', $id)->avg('rating'), 1),
+                'total_sessions' => $totalSessions,
+                'average_rating' => round($avgRating, 1),
                 'wellbeing_trend' => DailyWellbeing::where('patient_id', $id)->orderBy('recorded_date', 'desc')->take(7)->get(),
-                'recent_sessions' => Session::where('patient_id', $id)->orderBy('session_date', 'desc')->take(5)->get(),
-                'therapist' => $patient->therapist,
+                'recent_sessions' => $recentSessions,
+                'therapist' => $therapistData,
             ],
         ]);
     }
